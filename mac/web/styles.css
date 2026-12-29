@@ -1,0 +1,347 @@
+/* Layout and structure. The look, colours included, is in styles.island.css. */
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  background: transparent;
+  color: var(--text);
+  font: 13px/1.25 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+  overflow: hidden;
+}
+
+.panel { padding: 6px 0; }
+
+/* SF Symbol glyph rendered as a mask so it follows currentColor. */
+.sym {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask: var(--sym, linear-gradient(transparent, transparent)) center / contain no-repeat;
+  mask: var(--sym, linear-gradient(transparent, transparent)) center / contain no-repeat;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 8px;
+}
+.device-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+}
+.header-text { flex: 1; min-width: 0; }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.icon-btn {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: default;
+}
+.icon-btn .sym { width: 15px; height: 15px; }
+.icon-btn:hover { background: var(--hover); color: var(--text); }
+.icon-btn:focus,
+.icon-btn:focus-visible { outline: none; }
+.title { font-weight: 600; }
+
+/* Connection states */
+.empty {
+  margin: 2px 14px 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.empty p { margin: 0; }
+.panel:not(.disconnected) .empty,
+.panel.disconnected .connected-only { display: none; }
+.panel.disconnected .device-badge { background: var(--chip); color: var(--text-secondary); }
+
+/* A part the earbuds didn't report (e.g. bud in a closed case). */
+.bud.unavailable { opacity: 0.35; }
+.subtitle { font-size: 11px; color: var(--text-secondary); }
+
+/* Battery */
+/* Fixed-width columns centred as a group, so two buds (no case) stay centred. */
+.battery {
+  display: flex;
+  justify-content: center;
+  padding: 4px 10px 8px;
+}
+.bud {
+  width: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0;
+  border-radius: 8px;
+  transition: background-color 120ms ease;
+}
+.bud-icon { width: 34px; height: 34px; margin-bottom: 2px; }
+.bud-label { font-size: 11px; color: var(--text-secondary); }
+.bud-level {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sections and rows */
+.section-title {
+  padding: 4px 14px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: calc(100% - 10px);
+  margin: 0 5px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.row:hover { background: var(--hover); }
+.row:focus,
+.row:focus-visible { outline: none; }
+
+/* Noise Control: the options side by side, icon above label. */
+.options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 4px 8px 6px;
+}
+.option {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+  width: auto;
+  margin: 0;
+  padding: 4px 2px;
+  text-align: center;
+}
+.option:hover { background: transparent; }
+.option:hover .option-icon { filter: brightness(1.15); }
+.option .row-label {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.option-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--chip);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.option-icon .sym { width: 17px; height: 17px; }
+.option[aria-checked="true"] .option-icon {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* macOS-style segmented control (intensity, placement) */
+.strength { padding: 2px 0 6px; }
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  margin: 2px 14px 0;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--chip);
+}
+
+.segment {
+  flex: 1 1 0; /* equal widths */
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  cursor: default;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.segment:hover:not([aria-checked="true"]) { color: var(--text); }
+.segment:focus,
+.segment:focus-visible { outline: none; }
+.segment[aria-checked="true"] {
+  background: var(--segment-on);
+  color: var(--text);
+  box-shadow: var(--segment-on-shadow);
+}
+/* Switching: the control being changed swaps its icon for a spinner */
+.spinner {
+  display: none;
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0.8;
+  animation: spin 0.7s linear infinite;
+}
+.pending > .sym { display: none; }
+.pending > .spinner { display: block; }
+/* In a segment, the spinner takes the label's place */
+.segment.pending .label { display: none; }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2s; }
+}
+
+/* While a change is in flight, the other choices dim and ignore clicks */
+.section.busy .option:not([aria-checked="true"]),
+.section.busy .segment:not([aria-checked="true"]) {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.section .option,
+.section .segment { transition: opacity 150ms ease, background-color 150ms ease; }
+
+/* ---- Views: main <-> Quick Settings, with a short slide ---- */
+.view.enter-forward { animation: view-in-forward 180ms ease-out; }
+.view.enter-back { animation: view-in-back 180ms ease-out; }
+@keyframes view-in-forward {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes view-in-back {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .view.enter-forward,
+  .view.enter-back { animation: none; }
+}
+
+/* ---- Quick Settings ---- */
+.qs-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px 8px 8px;
+}
+.qs-header .sym { width: 9px; height: 14px; }
+
+.qs-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.qs-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  transition: background-color 150ms ease;
+}
+.qs-tile:hover { background: var(--hover); }
+.qs-tile:focus,
+.qs-tile:focus-visible { outline: none; }
+
+.qs-icon {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--segment-on);
+  box-shadow: var(--segment-on-shadow);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.qs-icon .sym { width: 15px; height: 15px; }
+.qs-tile.on .qs-icon { background: var(--accent); color: #fff; box-shadow: none; }
+
+.qs-text { display: flex; flex-direction: column; min-width: 0; }
+.qs-name {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qs-state {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qs-footer {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 14px 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--separator);
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* App version row: sits under Firmware, without a second divider. */
+.qs-footer.qs-app {
+  align-items: baseline;
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+}

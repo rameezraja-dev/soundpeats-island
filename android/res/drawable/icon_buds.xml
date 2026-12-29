@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Soundpeats Mac logo, sized for an adaptive icon's safe area. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:translateX="31" android:translateY="30.8" android:scaleX="0.46" android:scaleY="0.46">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M45 30L45 81C45 85.4 41.4 89 37 89C32.6 89 29 85.4 29 81L29 47.9C28.4 48 27.7 48 27 48C17.1 48 9 39.9 9 30C9 20.1 17.1 12 27 12C36.9 12 45 20.1 45 30ZM25 23C21.1 23 18 26.1 18 30C18 33.9 21.1 37 25 37C28.9 37 32 33.9 32 30C32 26.1 28.9 23 25 23ZM55 30L55 81C55 85.4 58.6 89 63 89C67.4 89 71 85.4 71 81L71 47.9C71.6 48 72.3 48 73 48C82.9 48 91 39.9 91 30C91 20.1 82.9 12 73 12C63.1 12 55 20.1 55 30ZM75 23C78.9 23 82 26.1 82 30C82 33.9 78.9 37 75 37C71.1 37 68 33.9 68 30C68 26.1 71.1 23 75 23Z" />
+  </group>
+</vector>

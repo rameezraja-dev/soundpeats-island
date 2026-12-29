@@ -1,0 +1,148 @@
+// Bluetooth byte transport between the web view and the earbuds.
+//
+// The earbud protocol lives in the page (web/core); this only moves bytes.
+// The page hears from it through "bridge:message" events:
+//   { type: "connected", name, address } | { type: "data", hex } | { type: "disconnected" }
+// and sends bytes with the `bridge_write` command.
+//
+// The transport (helper.rs) runs the Swift helper, native/mac/Bridge.swift.
+// Connection events and errors also go to ~/Library/Logs/<app id>/bluetooth.log.
+
+mod helper;
+mod transport;
+
+use std::{
+    fs::{self, File},
+    io::Write,
+    sync::{Arc, Mutex, OnceLock},
+};
+
+use serde_json::{json, Value};
+use tauri::{AppHandle, Emitter, Manager};
+
+use transport::{Events, Transport};
+
+const EVENT: &str = "bridge:message";
+const LOG_FILE: &str = "bluetooth.log";
+/// The log starts fresh on each launch and stops growing at this size, so an
+/// app left running for weeks can't fill the disk with retry messages.
+const LOG_LIMIT_BYTES: usize = 512 * 1024;
+/// Set SOUNDPEATS_DEBUG=1 to log every message to and from the earbuds.
+const DEBUG_ENV: &str = "SOUNDPEATS_DEBUG";
+
+fn debug() -> bool {
+    static DEBUG: OnceLock<bool> = OnceLock::new();
+    *DEBUG.get_or_init(|| std::env::var_os(DEBUG_ENV).is_some())
+}
+
+pub struct Bridge {
+    /// { name, address } while the earbuds are connected.
+    connection: Arc<Mutex<Option<Value>>>,
+    transport: Box<dyn Transport>,
+}
+
+impl Bridge {
+    pub fn start(app: &AppHandle) -> Self {
+        let connection = Arc::new(Mutex::new(None));
+        let events: Arc<dyn Events> = Arc::new(AppEvents {
+            app: app.clone(),
+            connection: connection.clone(),
+            log_file: Mutex::new(open_log(app).map(|file| LogFile { file, written: 0 })),
+        });
+        events.log("Bluetooth transport starting");
+        Self { connection, transport: Box::new(helper::start(events)) }
+    }
+
+    pub fn connection(&self) -> Option<Value> {
+        self.connection.lock().unwrap().clone()
+    }
+
+    /// Sends raw bytes (as hex) to the earbuds.
+    pub fn write(&self, hex: &str) {
+        if debug() {
+            eprintln!("[soundpeats-bridge] -> {hex}");
+        }
+        if let Some(bytes) = from_hex(hex) {
+            self.transport.write(&bytes);
+        }
+    }
+
+    /// Closes the Bluetooth channel cleanly. Dropping it without this leaves
+    /// the channel open on the earbuds, which blocks the next connection.
+    pub fn stop(&self) {
+        self.transport.stop();
+    }
+}
+
+/// Forwards transport events to the web view and remembers the connection.
+struct AppEvents {
+    app: AppHandle,
+    connection: Arc<Mutex<Option<Value>>>,
+    log_file: Mutex<Option<LogFile>>,
+}
+
+struct LogFile {
+    file: File,
+    written: usize,
+}
+
+/// Starts a fresh log for this run; None if the folder can't be written.
+fn open_log(app: &AppHandle) -> Option<File> {
+    let dir = app.path().app_log_dir().ok()?;
+    fs::create_dir_all(&dir).ok()?;
+    File::create(dir.join(LOG_FILE)).ok()
+}
+
+impl Events for AppEvents {
+    fn connected(&self, name: &str, address: &str) {
+        let connection = json!({ "name": name, "address": address });
+        *self.connection.lock().unwrap() = Some(connection.clone());
+        self.log(&format!("Connected to {name} ({address})"));
+        let mut message = connection;
+        message["type"] = json!("connected");
+        let _ = self.app.emit(EVENT, message);
+    }
+
+    fn data(&self, bytes: &[u8]) {
+        let hex = to_hex(bytes);
+        if debug() {
+            eprintln!("[soundpeats-bridge] <- {hex}");
+        }
+        let _ = self.app.emit(EVENT, json!({ "type": "data", "hex": hex }));
+    }
+
+    fn disconnected(&self) {
+        if self.connection.lock().unwrap().take().is_some() {
+            self.log("Disconnected");
+        }
+        let _ = self.app.emit(EVENT, json!({ "type": "disconnected" }));
+    }
+
+    fn log(&self, message: &str) {
+        eprintln!("[soundpeats-bridge] {message}");
+        let mut log_file = self.log_file.lock().unwrap();
+        let Some(log) = log_file.as_mut() else { return };
+        log.written += message.len() + 1;
+        if log.written > LOG_LIMIT_BYTES {
+            let _ = writeln!(log.file, "Log is full; later messages are not recorded");
+            *log_file = None;
+            return;
+        }
+        let _ = writeln!(log.file, "{message}").and_then(|()| log.file.flush());
+    }
+}
+
+fn to_hex(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    bytes.iter().fold(String::with_capacity(bytes.len() * 2), |mut out, byte| {
+        let _ = write!(out, "{byte:02x}");
+        out
+    })
+}
+
+fn from_hex(hex: &str) -> Option<Vec<u8>> {
+    if hex.len() % 2 != 0 || !hex.is_ascii() {
+        return None;
+    }
+    (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).ok()).collect()
+}

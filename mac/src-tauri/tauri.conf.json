@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Soundpeats Mac",
+  "mainBinaryName": "Soundpeats Mac",
+  "version": "../package.json",
+  "identifier": "com.soundpeatsmac.desktop",
+  "build": {
+    "frontendDist": "../web",
+    "additionalWatchFolders": ["../web"],
+    "beforeDevCommand": { "script": "npm run build:bridge", "wait": true },
+    "beforeBuildCommand": "npm run build:bridge"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "popover",
+        "url": "index.html",
+        "title": "Soundpeats Mac",
+        "width": 464,
+        "height": 360,
+        "visible": false,
+        "focus": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": true,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "acceptFirstMouse": true,
+        "backgroundThrottling": "disabled"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "icon": ["icons/icon.icns", "icons/icon.png"],
+    "category": "Utility",
+    "externalBin": ["../build/soundpeats-bridge"],
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "signingIdentity": "-"
+    }
+  }
+}

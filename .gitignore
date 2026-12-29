@@ -1,0 +1,7 @@
+node_modules/
+build/
+dist/
+release/
+mac/src-tauri/target/
+mac/src-tauri/gen/
+.DS_Store

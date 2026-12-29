@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Extra Info.plist keys; Tauri merges this file into Soundpeats Mac.app. -->
+<plist version="1.0">
+<dict>
+  <!-- Menu bar only: no Dock icon or app menu. -->
+  <key>LSUIElement</key>
+  <true/>
+  <!-- Shown in the Bluetooth permission prompt (the bundled soundpeats-bridge helper talks to the earbuds). -->
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>Soundpeats Mac uses Bluetooth to show your earbud battery and change audio settings.</string>
+</dict>
+</plist>

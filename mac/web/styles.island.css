@@ -1,0 +1,591 @@
+/* macOS: a black, Dynamic Island–style surface. On a notched display it grows
+   out of the camera housing (see ui/island.js); elsewhere the same panel opens
+   from the menu bar. The `:root` prefixes let these rules win over styles.css. */
+
+@property --level {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  --accent: #f5f5f7;
+  --surface: #000;
+  --fill: #1c1c1e;
+  --fill-2: #2c2c2e;
+  --fill-3: #3a3a3c;
+  --text: #f5f5f7;
+  --text-secondary: #8e8e93;
+  --text-tertiary: #636366;
+  --separator: rgba(255, 255, 255, .08);
+  --hover: rgba(255, 255, 255, .07);
+  --chip: var(--fill);
+  --signal: #ff3b30;
+  --segment-on: var(--fill-3);
+  --segment-on-shadow: none;
+  --label-font: ui-rounded, -apple-system, system-ui, sans-serif;
+  /* Springs sampled from the island's own (ui/spring.js). */
+  --spring: linear(0, .057, .188, .346, .503, .642, .758, .847, .913, .959, .989, 1.007, 1.016, 1.02, 1.02, 1.017, 1.014, 1.011, 1.008, 1.006, 1.004, 1.002, 1.001, 1, 1);
+  --smooth: linear(0, .087, .258, .433, .584, .703, .793, .857, .903, .935, .956, .971, .981, .988, .992, .995, 1);
+  color-scheme: dark;
+}
+:root body {
+  font-family: -apple-system, system-ui, sans-serif;
+  font-size: 13px;
+  letter-spacing: -.003em;
+}
+:root :is(button, [tabindex]):focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .55);
+  outline-offset: 2px;
+}
+
+/* ---- Without a notch: a floating black panel ---- */
+.island, .island-body { display: contents; }
+:root #island-shell:not(.physical-notch) .panel {
+  max-height: 720px;
+  overflow: auto;
+  padding: 18px 22px 22px;
+  border: 1px solid var(--separator);
+  border-radius: 28px;
+  background: var(--surface);
+}
+
+/* ---- The island ---- */
+.physical-notch {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.physical-notch .island {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--island-compact);
+  height: var(--island-header);
+  translate: -50% 0;
+  pointer-events: auto;
+}
+/* Concave shoulders meet the screen edge, and the bottom corners round out as
+   the island grows. ui/island.js sizes the shoulders, corners and shadow every
+   frame with plain properties: WebKit keeps style data for every value a CSS
+   custom property takes, so animating one grew memory with each open. */
+.island-flare { display: none; }
+.physical-notch .island-flare {
+  display: block;
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 6px;
+}
+.physical-notch .island-flare-left {
+  left: 0;
+  background: radial-gradient(100% 100% at 0 100%, transparent calc(100% - .5px), #000 100%);
+}
+.physical-notch .island-flare-right {
+  right: 0;
+  background: radial-gradient(100% 100% at 100% 100%, transparent calc(100% - .5px), #000 100%);
+}
+.physical-notch .island-body {
+  display: block;
+  position: absolute;
+  inset: 0 6px;
+  overflow: hidden;
+  border-radius: 0 0 10px 10px;
+  background: #000;
+}
+
+/* Compact: device on the left, battery on the right, the camera between. */
+.physical-notch .island-top {
+  display: flex;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  width: calc(var(--island-compact) - 12px);
+  height: var(--island-header);
+  translate: -50% 0;
+  /* Wing, camera housing, wing: content hugs the housing at the same gap on both sides. */
+  --wing-gap: 9px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--island-notch) minmax(0, 1fr);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: default;
+}
+.physical-notch .island-top:focus-visible { outline: none; }
+.physical-notch .island-top:focus-visible .island-wing-left {
+  border-radius: 8px;
+  outline: 1px solid rgba(255, 255, 255, .5);
+  outline-offset: 2px;
+}
+.island-wing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+.island-wing-left {
+  grid-column: 1;
+  justify-content: flex-end;
+  padding-right: var(--wing-gap);
+}
+.island-wing-right {
+  grid-column: 3;
+  justify-content: flex-start;
+  padding-left: var(--wing-gap);
+}
+.island-ring { pointer-events: none; }
+.island-indicator { order: -1; }
+.island-glyph { width: 14px; height: 14px; color: var(--text); }
+.island-indicator {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color 300ms ease, box-shadow 300ms ease;
+}
+.island-top[data-noise="anc"] .island-indicator {
+  background: var(--signal);
+  box-shadow: 0 0 6px rgb(255 59 48 / .7);
+}
+.island-top[data-connected="false"] .island-wing-right { visibility: hidden; }
+.island-top[data-connected="false"] .island-wing-left { opacity: .45; }
+.island-ring {
+  --ring: #30d158;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring) calc(var(--level) * 1%), var(--fill-3) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px));
+  transition: --level 700ms var(--smooth);
+}
+.island-top.low-battery .island-ring { --ring: var(--signal); }
+
+/* Expanded content: fixed width, so the spring never reflows it. It blurs in
+   once the shape has momentum and blurs out before the shape closes. */
+:root .physical-notch .panel {
+  position: absolute;
+  top: var(--island-header);
+  left: 50%;
+  /* The body sits inside the two shoulders. */
+  width: calc(var(--island-panel) - 28px);
+  max-height: var(--island-panel-max-height);
+  padding: 8px 20px 20px;
+  overflow: visible;
+  translate: -50% 0;
+  transform-origin: 50% 0;
+}
+/* The glance shows only the device row. The rest stays hidden while the
+   island is collapsed too, so closing the glance doesn't flash it in. */
+.physical-notch #view-main :is(#noise-section, .header-actions) {
+  transition: opacity 280ms ease 90ms, filter 320ms ease 70ms;
+}
+.physical-notch:not([data-mode="expanded"]) #view-main :is(#noise-section, .header-actions) {
+  opacity: 0;
+  filter: blur(8px);
+  transition: opacity 120ms ease, filter 120ms ease;
+}
+.physical-notch .view:not(#view-main) {
+  max-height: calc(var(--island-panel-max-height) - 30px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.physical-notch .view::-webkit-scrollbar { display: none; }
+
+/* Toolbar in the wing beside the camera. */
+.physical-notch .header-actions {
+  position: absolute;
+  z-index: 2;
+  top: calc(-1 * var(--island-header));
+  right: 12px;
+  height: var(--island-header);
+}
+.physical-notch #quit { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .island-ring,
+  .physical-notch #view-main :is(#noise-section, .header-actions) {
+    transition: none;
+  }
+}
+
+/* ---- Main view ---- */
+:root #view-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "toolbar toolbar toolbar"
+    "art title battery"
+    "empty empty empty"
+    "noise noise noise";
+  column-gap: 14px;
+  align-items: center;
+}
+:root #view-main .header,
+:root .panel:not(.disconnected) #view-main .connected-only { display: contents; }
+:root .header-actions {
+  grid-area: toolbar;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+:root .header-actions .icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: default;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+:root .header-actions .icon-btn:hover {
+  background: var(--fill-2);
+  color: var(--text);
+}
+:root .header-actions .icon-btn .sym { width: 16px; height: 16px; }
+
+/* Device row: picture, name, battery rings. */
+:root .device-badge {
+  grid-area: art;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  margin: 3px 0;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--fill);
+  color: var(--text-secondary);
+}
+:root .device-badge .sym { width: 34px; height: 34px; }
+:root .header-text {
+  grid-area: title;
+  min-width: 0;
+  padding: 0;
+}
+:root .header .title {
+  font: 600 17px/1.18 -apple-system, system-ui, sans-serif;
+  letter-spacing: -.022em;
+  overflow-wrap: anywhere;
+}
+:root .header .subtitle {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+:root .header .subtitle::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #30d158;
+}
+:root .panel.disconnected .subtitle { display: none; }
+
+:root .battery {
+  grid-area: battery;
+  display: flex;
+  gap: 10px;
+  padding: 0;
+}
+:root .bud {
+  --ring: var(--text);
+  display: grid;
+  grid-template-areas: "ring" "level";
+  justify-items: center;
+  row-gap: 5px;
+  width: 38px;
+  padding: 0;
+  border-radius: 10px;
+  background: none;
+  transition: --level 800ms var(--smooth), opacity 200ms ease;
+}
+:root .bud::before {
+  content: "";
+  grid-area: ring;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring) calc(var(--level) * 1%), var(--fill-2) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.4px), #000 calc(100% - 3px));
+}
+:root .bud.low { --ring: var(--signal); }
+:root .bud-icon {
+  display: block;
+  grid-area: ring;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  color: var(--text);
+}
+:root .bud-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:root .bud-level {
+  grid-area: level;
+  margin: 0;
+  color: var(--text);
+  font: 600 11.5px/1 var(--label-font);
+  font-variant-numeric: tabular-nums;
+}
+:root .bud.low .bud-level { color: var(--signal); }
+:root .bud.unavailable { opacity: .4; }
+
+/* Disconnected */
+:root .empty {
+  grid-area: empty;
+  margin: 14px 0 0;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+:root .empty p { margin: 0; }
+.bluetooth-action {
+  height: 34px;
+  margin-top: 14px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: #000;
+  font: 600 12.5px/1 -apple-system, system-ui, sans-serif;
+  cursor: default;
+  transition: scale 300ms var(--spring), background-color 150ms ease;
+}
+.bluetooth-action:hover { background: #fff; }
+.bluetooth-action:active { scale: .96; }
+
+/* Sections */
+:root .section-title {
+  margin: 0;
+  padding: 0 2px 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+:root #noise-section { grid-area: noise; margin-top: 20px; }
+
+/* Noise control: one capsule with a sliding white thumb. */
+:root .options {
+  --count: 2;
+  --index: 0;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--fill);
+}
+:root .options::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--count));
+  border-radius: 999px;
+  background: var(--text);
+  translate: calc(var(--index) * 100%) 0;
+  transition: translate 560ms var(--spring), opacity 200ms ease;
+}
+:root .options:has(> [data-mode="off"][aria-checked="true"]) { --index: 1; }
+:root .options:not(:has(> [aria-checked="true"]))::before { opacity: 0; }
+:root .option {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  height: 36px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 1px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 11.5px/1 -apple-system, system-ui, sans-serif;
+  letter-spacing: -.01em;
+  cursor: default;
+  transition: color 300ms ease;
+}
+:root .option:hover:not([aria-checked="true"]) { color: var(--text); }
+:root .option[aria-checked="true"] { color: #000; font-weight: 600; }
+:root .option .row-label { font-size: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root .option .option-icon,
+:root .option[aria-checked="true"] .option-icon {
+  width: auto;
+  height: auto;
+  flex: none;
+  background: none;
+  color: inherit;
+}
+:root .option .option-icon .sym { width: 15px; height: 15px; }
+:root .section.busy .option:not([aria-checked="true"]) { opacity: .45; }
+
+/* Intensity: a smaller capsule under the modes. */
+:root .strength { padding: 8px 0 0; }
+:root .strength .section-title { display: none; }
+:root .segmented {
+  gap: 0;
+  margin: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill);
+}
+:root .segment {
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  transition: background-color 250ms ease, color 250ms ease;
+}
+:root .segment[aria-checked="true"] {
+  background: var(--fill-3);
+  color: var(--text);
+  box-shadow: none;
+}
+
+/* Island or menu bar: a row in Quick Settings, a question on first launch. */
+.qs-placement {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0;
+  padding: 10px 10px 10px 16px;
+  border-radius: 18px;
+  background: var(--fill);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+:root .qs-placement .segmented { width: 190px; background: #000; }
+/* Without earbuds, Quick Settings keeps only the app's own settings. */
+.disconnected #view-settings :is(.qs-tiles, .qs-footer:not(.qs-app)) { display: none; }
+
+.welcome-title {
+  margin: 8px 0 0;
+  font: 600 17px/1.2 -apple-system, system-ui, sans-serif;
+  letter-spacing: -.022em;
+  text-align: center;
+}
+.welcome-note { margin: 5px 0 16px; color: var(--text-secondary); font-size: 12px; text-align: center; }
+.welcome-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.welcome-choice {
+  display: grid;
+  justify-items: center;
+  padding: 16px 12px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  cursor: default;
+  transition: background-color 200ms ease, scale 400ms var(--spring);
+}
+.welcome-choice:hover { background: var(--fill-2); }
+.welcome-choice:active { scale: .97; }
+.welcome-choice svg { width: 100%; max-width: 152px; }
+.welcome-screen { fill: none; stroke: var(--text-tertiary); stroke-width: 1.5; }
+.welcome-panel { fill: #000; stroke: var(--text); stroke-width: 1.5; }
+.welcome-dots { fill: var(--text); }
+.welcome-signal { fill: var(--signal); }
+.welcome-name { margin-top: 12px; font-size: 13px; font-weight: 600; }
+.welcome-text { margin-top: 3px; color: var(--text-secondary); font-size: 11.5px; line-height: 1.35; text-wrap: balance; }
+
+/* ---- Pages: Quick Settings and the first-launch question ---- */
+:root .view.enter-forward,
+:root .view.enter-back { animation: island-page 380ms var(--smooth); }
+@keyframes island-page {
+  from { opacity: 0; filter: blur(8px); scale: .97; }
+}
+/* Going back, the main view itself only fades. A filter or scale on it would
+   become the containing block of the toolbar, which is positioned against the
+   panel, and shift the buttons until the animation ends. Its rows blur instead. */
+:root #view-main.enter-back { animation-name: island-fade; }
+:root #view-main.enter-back :is(.header-text, .battery, .empty, #noise-section) {
+  animation: island-unblur 380ms var(--smooth);
+}
+@keyframes island-fade { from { opacity: 0; } }
+@keyframes island-unblur { from { filter: blur(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  :root .view:is(.enter-forward, .enter-back),
+  :root #view-main.enter-back :is(.header-text, .battery, .empty, #noise-section) {
+    animation: none;
+  }
+}
+:root .qs-header {
+  gap: 10px;
+  padding: 2px 0 14px;
+}
+:root .qs-header .icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--text);
+}
+:root .qs-header .icon-btn:hover { background: var(--fill-2); }
+:root .qs-header .sym { width: 13px; height: 13px; }
+:root .qs-header .title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+:root .qs-tiles { gap: 8px; padding: 0; }
+:root .qs-tile {
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--fill);
+  transition: background-color 200ms ease, scale 400ms var(--spring);
+}
+:root .qs-tile:hover { background: var(--fill-2); }
+:root .qs-tile:active { scale: .97; }
+:root .qs-icon {
+  width: 32px;
+  height: 32px;
+  background: var(--fill-3);
+  box-shadow: none;
+}
+:root .qs-tile.on .qs-icon { background: var(--text); color: #000; }
+:root .qs-name { font-size: 12.5px; font-weight: 600; }
+:root .qs-state { color: var(--text-secondary); }
+:root .qs-footer {
+  margin: 0;
+  padding: 12px 2px 0;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
